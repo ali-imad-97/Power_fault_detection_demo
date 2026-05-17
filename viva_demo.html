@@ -132,7 +132,7 @@
   <h2>Pipeline overview</h2>
   <p class="sub">From a noisy 800 kHz current signal to an interpretable verdict, in five stages.</p>
   <div class="row full">
-    <img src="stage_figures/00_pipeline_overview.png" alt="pipeline overview">
+    <img src="00_pipeline_overview.png" alt="pipeline overview">
   </div>
 </section>
 
@@ -141,7 +141,7 @@
   <h2><span class="chip s1">STAGE 0</span>Raw input</h2>
   <p class="sub">A single VSB signal &middot; <span class="shape">(800 000,)</span> &middot; 800 kHz &middot; 1 s</p>
   <div class="row">
-    <img src="stage_figures/01_raw_input.png" alt="raw input">
+    <img src="01_raw_input.png" alt="raw input">
     <div class="card">
       <h4>What examiners see</h4>
       <ul>
@@ -162,7 +162,7 @@
   <h2><span class="chip s1">STAGE 1A</span>Segmentation</h2>
   <p class="sub"><span class="shape">(800 000,)</span> &nbsp;&rarr;&nbsp; K &times; <span class="shape">(4 096,)</span> segments  &middot; signal-level split prevents leakage</p>
   <div class="row full">
-    <img src="stage_figures/02_stage1_segmentation.png" alt="segmentation">
+    <img src="02_stage1_segmentation.png" alt="segmentation">
   </div>
   <div class="talking">
     <b>Say:</b> &ldquo;The 1-second signal is split into non-overlapping 4 096-sample windows &mdash; about 5.12 ms each. We keep at most six per signal so a single recording can&rsquo;t dominate. Critically, the split happens at the <i>signal</i> level &mdash; never at the segment level &mdash; otherwise the model memorises recordings and AUC collapses to 0.5.&rdquo;
@@ -174,7 +174,7 @@
   <h2><span class="chip s1">STAGE 1B</span>Class balance &amp; noise augmentation</h2>
   <p class="sub">Oversample fault &rarr; 30 %  &middot;  add Gaussian noise SNR 20&ndash;40 dB during training</p>
   <div class="row full">
-    <img src="stage_figures/03_stage1_augmentation.png" alt="augmentation">
+    <img src="03_stage1_augmentation.png" alt="augmentation">
   </div>
   <div class="talking">
     <b>Say:</b> &ldquo;Raw VSB is 94&nbsp;%&nbsp;normal / 6&nbsp;%&nbsp;fault. We oversample fault segments to 30&nbsp;% of each training batch and inject Gaussian white noise at 20&ndash;40 dB SNR to harden the model against measurement noise. This augmentation runs on training only &mdash; validation and test are clean to keep metrics honest.&rdquo;
@@ -186,7 +186,7 @@
   <h2><span class="chip s2">STAGE 2</span>Short-Time Fourier Transform</h2>
   <p class="sub"><span class="shape">(4 096,)</span> waveform &nbsp;&rarr;&nbsp; <span class="shape">(128, 128, 1)</span> log-power spectrogram</p>
   <div class="row full">
-    <img src="stage_figures/04_stage2_stft.png" alt="STFT">
+    <img src="04_stage2_stft.png" alt="STFT">
   </div>
   <div class="talking">
     <b>Say:</b> &ldquo;A sliding Hann window of 256 samples with hop 32 gives 128 time bins; the 256-point FFT produces 128 frequency bins after taking magnitude. We convert to log-power dB and normalise to [0,&nbsp;1]. The fault spectrogram has clear vertical energy bands at the arc-burst times &mdash; that&rsquo;s what the CNN learns to recognise.&rdquo;
@@ -198,7 +198,7 @@
   <h2><span class="chip s3">STAGE 3A</span>CNN encoder &mdash; feature maps</h2>
   <p class="sub">Three convolutional blocks extract a hierarchy of spatial features</p>
   <div class="row full">
-    <img src="stage_figures/05_stage3_cnn_layers.png" alt="CNN feature maps">
+    <img src="05_stage3_cnn_layers.png" alt="CNN feature maps">
   </div>
   <div class="row even">
     <div class="card">
@@ -237,7 +237,7 @@
   <h2><span class="chip s3">STAGE 3B</span>Reshape &mdash; spatial to temporal</h2>
   <p class="sub"><span class="shape">(32, 32, 128)</span> &nbsp;&rarr;&nbsp; <span class="shape">(256, 128)</span></p>
   <div class="row full">
-    <img src="stage_figures/06_stage3_reshape.png" alt="reshape">
+    <img src="06_stage3_reshape.png" alt="reshape">
   </div>
   <div class="talking">
     <b>Say:</b> &ldquo;Bi-GRU expects a sequence, so we flatten the 32&times;32 spatial grid into a 256-step sequence by row-major scan. Each step still has the 128-channel feature vector. The CNN sees space; the GRU sees time.&rdquo;
@@ -249,7 +249,7 @@
   <h2><span class="chip s4">STAGE 4A</span>Bi-GRU layer</h2>
   <p class="sub"><span class="shape">(T=256, 128)</span> &nbsp;&rarr;&nbsp; <span class="shape">(T=256, 192)</span> &middot; two stacked layers, 96 units each direction</p>
   <div class="row full">
-    <img src="stage_figures/07_stage4_bigru.png" alt="Bi-GRU">
+    <img src="07_stage4_bigru.png" alt="Bi-GRU">
   </div>
   <div class="talking">
     <b>Say:</b> &ldquo;The forward GRU reads left to right, the backward right to left. Concatenating their hidden states gives every time step access to past <i>and</i> future context. We use two stacked layers with LayerNorm so the temporal patterns can compose. Output dimension is 96 + 96 = 192.&rdquo;
@@ -261,7 +261,7 @@
   <h2><span class="chip s4">STAGE 4B</span>Multi-head attention</h2>
   <p class="sub">4 heads &middot; residual connection &middot; LayerNorm</p>
   <div class="row full">
-    <img src="stage_figures/08_stage4_attention_heads.png" alt="multi-head attention">
+    <img src="08_stage4_attention_heads.png" alt="multi-head attention">
   </div>
   <div class="talking">
     <b>Say:</b> &ldquo;Each of the four heads computes <code>softmax(QK&#8868; / &radic;d) V</code> over the time axis. They specialise &mdash; one focuses on local context, others learn longer-range patterns linking arc bursts. The residual + LayerNorm keep gradients clean.&rdquo;
@@ -273,7 +273,7 @@
   <h2><span class="chip s4">STAGE 4C</span>Additive self-attention &mdash; context vector</h2>
   <p class="sub"><span class="shape">(T=256, 192)</span> &nbsp;&rarr;&nbsp; <span class="shape">(192,)</span></p>
   <div class="row full">
-    <img src="stage_figures/09_stage4_self_attention.png" alt="self-attention">
+    <img src="09_stage4_self_attention.png" alt="self-attention">
   </div>
   <div class="talking">
     <b>Say:</b> &ldquo;An additive attention layer computes a scalar weight &alpha;<sub>t</sub> per time step using a learnable vector <code>v</code> and a tanh-projection of each hidden state. The context vector is the &alpha;-weighted sum of all hidden states. Crucially, these &alpha;<sub>t</sub> values are kept &mdash; they tell us <i>which</i> time steps the verdict came from.&rdquo;
@@ -285,7 +285,7 @@
   <h2><span class="chip s4">STAGE 4D</span>Classification head</h2>
   <p class="sub"><span class="shape">(192,)</span> &nbsp;&rarr;&nbsp; <span class="shape">P(fault) &isin; [0, 1]</span></p>
   <div class="row full">
-    <img src="stage_figures/10_stage4_classification.png" alt="classifier">
+    <img src="10_stage4_classification.png" alt="classifier">
   </div>
   <div class="talking">
     <b>Say:</b> &ldquo;The 192-d context goes through a Dense-64 ReLU layer with L2 regularisation, then dropout 0.35, then a single sigmoid neuron. Threshold defaults to 0.5 but the final operating point is chosen by maximising Youden&rsquo;s J on validation &mdash; that&rsquo;s how we balance the dependability &harr; security trade-off in protection systems.&rdquo;
@@ -297,7 +297,7 @@
   <h2><span class="chip s5">STAGE 5</span>Explainability</h2>
   <p class="sub">SHAP attributions  +  attention overlay  +  per-sample JSON report</p>
   <div class="row full">
-    <img src="stage_figures/11_stage5_explainability.png" alt="explainability">
+    <img src="11_stage5_explainability.png" alt="explainability">
   </div>
   <div class="talking">
     <b>Say:</b> &ldquo;For every prediction we produce two complementary explanations &mdash; SHAP pixel attributions tell us <i>which input features</i> drove the decision, and the attention weights tell us <i>which time steps</i>. SHAP via a fall-back chain: DeepExplainer&nbsp;&rarr;&nbsp;GradientExplainer&nbsp;&rarr;&nbsp;KernelExplainer, because DeepExplainer doesn&rsquo;t support TensorFlow &ge; 2.11. Combined, they give utility-grade audit trails that conventional black-box detectors lack.&rdquo;
@@ -309,7 +309,7 @@
   <h2><span class="chip s5">SUMMARY</span>End-to-end data flow</h2>
   <p class="sub">Same architecture, opposite verdicts &mdash; the same path through every layer ends in <code>NORMAL ✓</code> or <code>HIF ⚡</code>.</p>
   <div class="row full">
-    <img src="stage_figures/12_complete_flow.png" alt="full flow">
+    <img src="12_complete_flow.png" alt="full flow">
   </div>
   <div class="talking">
     <b>Say:</b> &ldquo;If we put a normal segment and a HIF segment side by side and walk them through the network, every stage looks superficially similar until the attention layer. There the model decisively concentrates &alpha; on the arc-burst times for the fault sample, but disperses it for the normal sample &mdash; producing very different context vectors and ultimately the 0.07 vs 0.88 verdict.&rdquo;
